@@ -6,7 +6,7 @@ import numpy as np
 import pyqtgraph as pg
 from PySide6 import QtWidgets
 from PySide6.QtCore import Slot
-from pythondaq.gui.connect import ResourceManager
+from solar.gui.connect import ResourceManager
 
 """Program for a gui for the pythondaq experiment
 
@@ -144,7 +144,7 @@ class TabWidget(QtWidgets.QGroupBox):
         main_layout.addWidget(tab_widget)
         self.setLayout(main_layout)
                
-class PlotWidget(QtWidgets.QGroupBox):
+class PlotWidget(QtWidgets.QTabWidget):
     """Widget with plotting functions and csv saving and loading
     """
     def __init__(self, resource_manager):
@@ -152,19 +152,31 @@ class PlotWidget(QtWidgets.QGroupBox):
 
         self.resource_manager = resource_manager
 
-        main_layout = QtWidgets.QVBoxLayout()
-        self.setLayout(main_layout)
+        plot_widget = QtWidgets.QGroupBox()
+        plot_vbox = QtWidgets.QVBoxLayout()
+        plot_widget.setLayout(plot_vbox)
+
+        debug_widget = QtWidgets.QGroupBox()
+        debug_vbox = QtWidgets.QVBoxLayout()
+        debug_widget.setLayout(debug_vbox)
+
+        self.addTab(plot_widget, "plot")
+        self.addTab(debug_widget, "debug plot")
         
+        self.debug_widget = pg.PlotWidget()
         self.plot_widget = pg.PlotWidget()
         self.plot_button = QtWidgets.QPushButton()
         self.reset_button = QtWidgets.QPushButton()
         self.save_button = QtWidgets.QPushButton()
         self.save_button.setEnabled(False)
 
-        main_layout.addWidget(self.reset_button)
-        main_layout.addWidget(self.plot_widget)
-        main_layout.addWidget(self.plot_button)
-        main_layout.addWidget(self.save_button)
+        plot_vbox.addWidget(self.reset_button)
+        plot_vbox.addWidget(self.plot_button)
+        plot_vbox.addWidget(self.plot_widget)
+        plot_vbox.addWidget(self.save_button)
+
+        debug_vbox.addWidget(self.reset_button)
+        debug_vbox.addWidget(self.debug_widget)
 
         self.plot_button.clicked.connect(self.plot_from_csv)
         self.save_button.clicked.connect(self.write_csv)
@@ -183,8 +195,8 @@ class PlotWidget(QtWidgets.QGroupBox):
         filename, _ = QtWidgets.QFileDialog.getSaveFileName(filter="CSV files (*.csv)")
         print(filename, _)
         if filename is not None:
-            led_U_avg = self.resource_manager.model.led_U_avg
-            led_U_err = self.resource_manager.model.led_U_err
+            c1_u_avg = self.resource_manager.model.c1_u_avg
+            c1_u_err = self.resource_manager.model.c1_u_err
             led_current = self.resource_manager.model.led_current
             led_current_err = self.resource_manager.model.led_current_err
             voltage_counts = self.resource_manager.model.voltage_counts
@@ -193,7 +205,7 @@ class PlotWidget(QtWidgets.QGroupBox):
                 writer = csv.writer(csvfile)
                 writer.writerow(['Voltage (V)', 'Voltage Error (V)', 'Current (A)', 'Current Error (A)'])
                 for i in range(voltage_counts):
-                    writer.writerow([led_U_avg[i], led_U_err[i], led_current[i], led_current_err[i]])
+                    writer.writerow([c1_u_avg[i], c1_u_err[i], led_current[i], led_current_err[i]])
             self.label.setText("Measurement outputs saved to measurements.csv")
 
     @Slot()
@@ -204,20 +216,25 @@ class PlotWidget(QtWidgets.QGroupBox):
     def plot_from_model(self):
         self.save_button.setEnabled(True)
 
-        led_U_avg = self.resource_manager.model.led_U_avg
-        led_U_err = self.resource_manager.model.led_U_err
+        c1_u_avg = self.resource_manager.model.c1_u_avg
+        c1_u_err = self.resource_manager.model.c1_u_err
         led_current = self.resource_manager.model.led_current
         led_current_err = self.resource_manager.model.led_current_err
         device_id = self.resource_manager.device_id
-        self.plot(led_U_avg, led_U_err, led_current, led_current_err, device_id)
+        voltage_range = self.resource_manager.voltage_range
+        c2_u_avg = self.resource_manager.c2_u_avg
+        c2_u_err = self.resource_manager.c2_u_err
+        
+        self.plot(c1_u_avg, c1_u_err, led_current, led_current_err, device_id)
+        self.debug_plot(voltage_range, c1_u_avg, c1_u_err, c2_u_avg, c2_u_err)
 
     @Slot()
     def plot_from_csv(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(filter="CSV files (*.csv)")
         if filename == '':
             return
-        led_U_avg = []
-        led_U_err = []
+        c1_u_avg = []
+        c1_u_err = []
         led_current = []
         led_current_err = []
         with open(filename, 'r') as csv:
@@ -226,25 +243,29 @@ class PlotWidget(QtWidgets.QGroupBox):
                     pass
                 else:
                     split = row.split(',')
-                    led_U_avg.append(float(split[0]))
-                    led_U_err.append(float(split[1]))
+                    c1_u_avg.append(float(split[0]))
+                    c1_u_err.append(float(split[1]))
                     led_current.append(float(split[2]))
                     led_current_err.append(float(split[3]))
 
-        led_U_avg = np.array(led_U_avg)
-        led_U_err = np.array(led_U_err)
+        c1_u_avg = np.array(c1_u_avg)
+        c1_u_err = np.array(c1_u_err)
         led_current = np.array(led_current)
         led_current_err = np.array(led_current_err)
-        self.plot(led_U_avg, led_U_err, led_current, led_current_err, filename)
+        self.plot(c1_u_avg, c1_u_err, led_current, led_current_err, filename)
 
-    def plot(self, led_U_avg, led_U_err, led_current, led_current_err, name):
+    def plot(self, c1_u_avg, c1_u_err, led_current, led_current_err, name):
         color = tuple(255 * np.random.rand(3))
         print(color)
-        self.plot_widget.plot(led_U_avg, led_current, symbol='o', pen=None, symbolSize=5, symbolBrush=color, symbolPen='w', name=name)
-        self.plot_widget.addItem(pg.ErrorBarItem(x=led_U_avg, y=led_current, width=led_U_err, height=led_current_err, symbolBrush=color))
+        self.plot_widget.plot(c1_u_avg, led_current, symbol='o', pen=None, symbolSize=5, symbolBrush=color, symbolPen='w', name=name)
+        self.plot_widget.addItem(pg.ErrorBarItem(x=c1_u_avg, y=led_current, width=c1_u_err, height=led_current_err, symbolBrush=color))
         self.plot_widget.setLabel("left", "Current [A]")
         self.plot_widget.setLabel("bottom", "Voltage [V]")
         self.plot_widget.addLegend()
+    
+    def debug_plot(self, voltage_range, c1_u_avg, c1_u_err, c2_u_avg, c2_u_err):
+        self.plot_widget.plot(voltage_range, c1_u_avg, symbol='o', pen=None, symbolSize=5, symbolBrush=(255,0,0), symbolPen='w', name="Channel 1 voltage")
+        self.plot_widget.plot(voltage_range, c2_u_avg, symbol='o', pen=None, symbolSize=5, symbolBrush=(0,0,255), symbolPen='w', name="Channel 2 voltage")
 
 class UserInterface(QtWidgets.QMainWindow):
     """Main window UI

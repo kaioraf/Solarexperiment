@@ -13,14 +13,15 @@ class DiodeExperiment:
         self.device = ArduinoVISADevice(port=port)
         self.identification = self.device.get_identification()
     
-    def set_params(self, voltage_counts, measure_counts, u_max=3.3, conductivity=1/220):
+    def set_params(self, voltage_counts, measure_counts, u_max=3.3, u_min=0, conductivity=1/220):
         self.conductivity = conductivity
 
         self.voltage_counts = voltage_counts
         self.measure_counts = measure_counts
         self.u_max = u_max
-        self.step = self.u_max / (self.voltage_counts - 1)
-        self.voltage_range = list(np.arange(0, self.u_max + self.step, step=self.step))
+        self.u_min = u_min
+        self.step = (self.u_max - self.u_min) / (self.voltage_counts - 1)
+        self.voltage_range = list(np.arange(u_min, self.u_max + self.step, step=self.step))
         assert len(self.voltage_range) == self.voltage_counts
 
         self.c1_u_avg = np.zeros(self.voltage_counts)
@@ -44,8 +45,8 @@ class DiodeExperiment:
                     self.device.set_output_voltage(voltage)
                     channel_1_measurement = self.device.get_input_voltage(channel=1)
                     channel_2_measurement = self.device.get_input_voltage(channel=2)
-                    c2_measurements.append(channel_2_measurement)
                     c1_measurements.append(channel_1_measurement)
+                    c2_measurements.append(channel_2_measurement)
 
                 self.c1_u_avg[i] = sum(c1_measurements)/ self.measure_counts
                 self.c1_u_std[i] = np.std(c1_measurements, mean=self.c1_u_avg[i])

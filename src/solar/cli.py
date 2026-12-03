@@ -41,7 +41,7 @@ def test_plot(voltage_range, c1_u_avg, c1_u_err, c2_u_avg, c2_u_err):
     plt.title(label="Input voltage vs Measured voltage")
     plt.ylabel("Measured voltage (V)")
     plt.xlabel("Input voltage (V)")
-    plt.errorbar(voltage_range, c1_u_avg, yerr=c1_u_err, fmt='.', label='Voltage over channel 1`')
+    plt.errorbar(voltage_range, c1_u_avg, yerr=c1_u_err, fmt='.', label='Voltage over channel 1')
     plt.errorbar(voltage_range, c2_u_avg, yerr=c2_u_err, fmt='.', label='Voltage over channel 2')
     plt.legend()
     plt.show()

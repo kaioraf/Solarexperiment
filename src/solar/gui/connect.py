@@ -1,5 +1,5 @@
 from PySide6.QtCore import QObject, QThread, Signal, Slot
-from pythondaq.diode_experiment import DiodeExperiment, list_resources
+from solar.diode_experiment import DiodeExperiment, list_resources
 
 """Resource manager class layer to connect with the model and multithreading utilities for the gui
 """
