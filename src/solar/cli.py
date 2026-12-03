@@ -10,12 +10,12 @@ from solar.diode_experiment import *
 
 warnings.filterwarnings("ignore", category=UserWarning)
 
-def write_csv(led_U_avg, led_U_err, led_current, led_current_err, voltage_counts):
+def write_csv(c1_u_avg, c1_u_err, led_current, led_current_err, voltage_counts):
     """Write measurement results to an output csv file
 
     Args:
-        led_U_avg (np.ndarray): averaged list of voltages over the led
-        led_U_err (np.ndarray): error on the voltage array
+        c1_u_avg (np.ndarray): averaged list of voltages over the led
+        c1_u_err (np.ndarray): error on the voltage array
         led_current (np.ndarray): list of currents through the led
         led_current_err (np.ndarray): error on the currents
         voltage_counts (int): amount of voltages measured
@@ -25,38 +25,38 @@ def write_csv(led_U_avg, led_U_err, led_current, led_current_err, voltage_counts
         writer = csv.writer(csvfile)
         writer.writerow(['Voltage (V)', 'Voltage Error (V)', 'Current (A)', 'Current Error (A)'])
         for i in range(voltage_counts):
-            writer.writerow([led_U_avg[i], led_U_err[i], led_current[i], led_current_err[i]])
+            writer.writerow([c1_u_avg[i], c1_u_err[i], led_current[i], led_current_err[i]])
     print("Measurement outputs saved to measurements.csv")
 
-def test_plot(voltage_range, led_U_avg, led_U_err, resistor_U_avg, resistor_U_err):
+def test_plot(voltage_range, c1_u_avg, c1_u_err, c2_u_avg, c2_u_err):
     """Graph a plot to verify the device is working correctly, comparing input voltage to measured voltage
 
     Args:
         voltage_range (array): array of the measured voltages
-        led_U_avg (np.ndarray): averaged list of voltages
-        led_U_err (np.ndarray): error on the voltage array
-        resistor_U_avg (np.ndarray): averaged list of voltages over resistor
-        resistor_U_err (np.ndarray): error on the resistor voltages
+        c1_u_avg (np.ndarray): averaged list of voltages
+        c1_u_err (np.ndarray): error on the voltage array
+        c2_u_avg (np.ndarray): averaged list of voltages over resistor
+        c2_u_err (np.ndarray): error on the resistor voltages
     """
     plt.title(label="Input voltage vs Measured voltage")
     plt.ylabel("Measured voltage (V)")
     plt.xlabel("Input voltage (V)")
-    plt.errorbar(voltage_range, led_U_avg, yerr=led_U_err, fmt='.', label='Voltage over LED')
-    plt.errorbar(voltage_range, resistor_U_avg, yerr=resistor_U_err, fmt='.', label='Voltage over resistor')
+    plt.errorbar(voltage_range, c1_u_avg, yerr=c1_u_err, fmt='.', label='Voltage over channel 1`')
+    plt.errorbar(voltage_range, c2_u_avg, yerr=c2_u_err, fmt='.', label='Voltage over channel 2')
     plt.legend()
     plt.show()
 
-def plot(led_U_avg, led_current, led_current_err, led_U_err):
+def plot(c1_u_avg, led_current, led_current_err, c1_u_err):
     """Graph a plot of the I-U characteristic of the LED
 
     Args:
-        led_U_avg (np.ndarray): averaged list of voltages
-        led_U_err (np.ndarray): error on the voltage array
+        c1_u_avg (np.ndarray): averaged list of voltages
+        c1_u_err (np.ndarray): error on the voltage array
         led_current (np.ndarray): list of currents through the led
         led_current_err (np.ndarray): error on the currents
     """
     #graph the U-I figure
-    plt.errorbar(led_U_avg, led_current, yerr=led_current_err, xerr=led_U_err, fmt='.')
+    plt.errorbar(c1_u_avg, led_current, yerr=led_current_err, xerr=c1_u_err, fmt='.')
     plt.title(label = "I-U curve of an LED")
     plt.xlabel(xlabel = "Voltage (V)")
     plt.ylabel(ylabel = "Current (A)")
@@ -91,11 +91,11 @@ def scan(port, n, repeats, log_results, save_csv, graph, debug_graph):
         sys.exit()    
 
     if graph:
-        plot(model.led_U_avg, model.led_current, model.led_current_err, model.led_U_err)
+        plot(model.c1_u_avg, model.led_current, model.led_current_err, model.c1_u_err)
     if debug_graph:
-        test_plot(model.voltage_range, model.led_U_avg, model.led_U_err, model.resistor_U_avg, model.resistor_U_err)
+        test_plot(model.voltage_range, model.c1_u_avg, model.c1_u_err, model.c2_u_avg, model.c2_u_err)
     if save_csv:
-        write_csv(model.led_U_avg, model.led_U_err, model.led_current, model.led_current_err, model.voltage_counts)
+        write_csv(model.c1_u_avg, model.c1_u_err, model.led_current, model.led_current_err, model.voltage_counts)
 
 @cli.command()
 def list():
