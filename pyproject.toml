@@ -1,6 +1,6 @@
 [project]
 name = "solar"
-version = "0.1.0"
+version = "1.0.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
@@ -8,13 +8,21 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "click>=8.5.1",
     "matplotlib>=3.11.2",
-    "numpy>=2.5.5",
+    "nsp2visasim>=1.4.1.post2",
+    "numpy>=2.5.4",
+    "pyqtgraph>=0.14.0",
+    "pyserial>=3.5",
+    "pyside6>=6.12.0",
     "pyvisa>=1.16.2",
+    "pyvisa-py>=0.8.1",
 ]
 
 [project.scripts]
-solar = "solar:main"
+solar = "solar.run_experiment:main"
+diode = "solar.cli:cli"
+gui = "solar.gui.gui:main"
 
 [build-system]
 requires = ["uv_build>=0.11.17,<0.12.0"]
