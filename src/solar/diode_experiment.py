@@ -2,7 +2,7 @@ import numpy as np
 import pyvisa
 
 
-from pythondaq.arduino_device import list_resources, ArduinoVISADevice
+from solar.arduino_device import list_resources, ArduinoVISADevice
 
 
 class DiodeExperiment:

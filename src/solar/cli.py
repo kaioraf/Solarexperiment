@@ -5,7 +5,7 @@ import warnings
 
 import matplotlib.pyplot as plt
 
-from pythondaq.diode_experiment import *
+from solar.diode_experiment import *
 
 
 warnings.filterwarnings("ignore", category=UserWarning)
