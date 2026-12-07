@@ -45,11 +45,15 @@ class InputTab(QtWidgets.QGroupBox):
 
         self.voltages_group = PrettySpinbox()
         self.repeats_group = PrettySpinbox()
+        self.min = QtWidgets.QDoubleSpinBox()
+        self.max = QtWidgets.QDoubleSpinBox()
         self.scan_button = QtWidgets.QPushButton()
         self.label = QtWidgets.QLabel()
 
         vbox.addWidget(self.voltages_group)
         vbox.addWidget(self.repeats_group)
+        vbox.addWidget(self.min)
+        vbox.addWidget(self.max)
         vbox.addWidget(self.scan_button)
         vbox.addWidget(self.label)
 
@@ -75,7 +79,7 @@ class InputTab(QtWidgets.QGroupBox):
         voltage_counts = self.voltages_group.value()
         measure_counts = self.repeats_group.value()
         if self.resource_manager.is_connected:
-            self.resource_manager.model.set_params(voltage_counts, measure_counts)
+            self.resource_manager.model.set_params(voltage_counts, measure_counts, self.max.value(), self.min.value())
             self.resource_manager.scan()
         else:
             self.label.setText("Please connect an Arduino PyVISA device!")
@@ -160,14 +164,21 @@ class PlotWidget(QtWidgets.QTabWidget):
         debug_vbox = QtWidgets.QVBoxLayout()
         debug_widget.setLayout(debug_vbox)
 
-        self.addTab(plot_widget, "plot")
-        self.addTab(debug_widget, "debug plot")
+        p_r_widget = QtWidgets.QGroupBox()
+        p_r_vbox = QtWidgets.QVBoxLayout()
+        p_r_widget.setLayout(p_r_vbox)
+
+        self.addTab(plot_widget, "I-U")
+        self.addTab(debug_widget, "U-U_input plot")
+        self.addTab(p_r_widget, "Power-resistance plot")
         
         self.debug_widget = pg.PlotWidget()
         self.plot_widget = pg.PlotWidget()
+        self.p_r_plot_widget = pg.PlotWidget()
         self.plot_button = QtWidgets.QPushButton()
         self.reset_button_1 = QtWidgets.QPushButton()
         self.reset_button_2 = QtWidgets.QPushButton()
+        self.reset_button_3 = QtWidgets.QPushButton()
         self.save_button = QtWidgets.QPushButton()
         self.save_button.setEnabled(False)
 
@@ -178,6 +189,9 @@ class PlotWidget(QtWidgets.QTabWidget):
 
         debug_vbox.addWidget(self.reset_button_2)
         debug_vbox.addWidget(self.debug_widget)
+
+        p_r_vbox.addWidget(self.reset_button_3)
+        p_r_vbox.addWidget(self.p_r_plot_widget)
 
         self.plot_button.clicked.connect(self.plot_from_csv)
         self.save_button.clicked.connect(self.write_csv)
@@ -191,6 +205,7 @@ class PlotWidget(QtWidgets.QTabWidget):
         self.plot_button.setText("Plot from CSV File")
         self.reset_button_1.setText("Reset Plots")
         self.reset_button_2.setText("Reset Plots")
+        self.reset_button_3.setText("Reset Plots")
 
     @Slot()
     def write_csv(self):
@@ -214,6 +229,7 @@ class PlotWidget(QtWidgets.QTabWidget):
     def reset_plot(self):
         self.plot_widget.clear()
         self.debug_widget.clear()
+        self.p_r_plot_widget.clear()
 
     @Slot()
     def plot_from_model(self):
@@ -230,6 +246,8 @@ class PlotWidget(QtWidgets.QTabWidget):
         
         self.plot(c1_u_avg * 3, c1_u_err * 3, led_current, led_current_err, device_id)
         self.debug_plot(voltage_range, c1_u_avg, c1_u_err, c2_u_avg, c2_u_err)
+
+        self.P_R_plot(c1_u_avg * 3, c1_u_err *3, led_current, led_current_err)
 
     @Slot()
     def plot_from_csv(self):
@@ -273,7 +291,16 @@ class PlotWidget(QtWidgets.QTabWidget):
         self.debug_widget.setLabel("left", "Measured Voltage [V]")
         self.debug_widget.addLegend()
 
-    
+    def P_R_plot(self,u_avg, u_err, current_avg, current_err):
+        P = u_avg * current_avg
+        R = u_avg / current_avg
+        self.p_r_plot_widget.plot(R, P, symbol='o', pen=None, symbolSize=5, symbolBrush=(255,0,0), symbolPen='w', name="P-R plot")
+        self.p_r_plot_widget.setLabel("left", "P [W]")
+        self.p_r_plot_widget.setLabel("bottom", "R (Ohms)")
+
+
+
+
 class UserInterface(QtWidgets.QMainWindow):
     """Main window UI
     """

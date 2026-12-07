@@ -13,7 +13,7 @@ class DiodeExperiment:
         self.device = ArduinoVISADevice(port=port)
         self.identification = self.device.get_identification()
     
-    def set_params(self, voltage_counts, measure_counts, u_max=1.9, u_min=1.6, conductivity=1/4.7):
+    def set_params(self, voltage_counts, measure_counts, u_max=1.95, u_min=1.65, conductivity=1/4.7):
         self.conductivity = conductivity
 
         self.voltage_counts = voltage_counts
