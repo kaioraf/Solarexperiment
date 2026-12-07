@@ -13,7 +13,7 @@ class DiodeExperiment:
         self.device = ArduinoVISADevice(port=port)
         self.identification = self.device.get_identification()
     
-    def set_params(self, voltage_counts, measure_counts, u_max=3.3, u_min=0, conductivity=1/220):
+    def set_params(self, voltage_counts, measure_counts, u_max=1.9, u_min=1.6, conductivity=1/4.7):
         self.conductivity = conductivity
 
         self.voltage_counts = voltage_counts
@@ -62,12 +62,24 @@ class DiodeExperiment:
     def calc(self):
         """Calculates the current with errrors through the resistor and led, and gets the errror on the voltages earlier obtained
         """
+        #v=ir i=v/r -> c2avg curr/resistor ohms
         self.resistor_current = self.c2_u_avg * self.conductivity        #calculate current through the resistor
         self.resistor_current_std = self.c2_u_std * self.conductivity    #propagation of errors
-        self.led_current = self.resistor_current                               #the current is the same through the led as through the resistor
+        # I_l = I + I_0(e)
+        I_0 = 5e-3
+        n = 12
+        e = 1.602e-19
+        U = self.c2_u_avg
+        k = 1.381e-23 
+        t = 293
+        self.led_current = self.resistor_current + I_0 * (np.exp((n * e * U)/(n * k * t)) - 1)  
+        print(self.led_current)                          #the current is the same through the led as through the resistor
         self.led_current_std = self.resistor_current_std
 
+
+        
         sqrt_N = np.sqrt(self.measure_counts)                                  #from std deviation to error on the average
-        self.led_current_err = self.led_current_std / sqrt_N                          
+        self.led_current_err = self.led_current_std / sqrt_N     
+        self.resistor_current_err = self.resistor_current_std / sqrt_N     
         self.c1_u_err = self.c1_u_std / sqrt_N
         self.c2_u_err = self.c2_u_std / sqrt_N
